@@ -1,5 +1,5 @@
 """JSON API for the web UI. Each route is fn(ctx, params) -> dict or Stream."""
-from . import account, judge, mytests, problem, problems, reference, run, solution, timer
+from . import account, cloud, judge, mytests, problem, problems, reference, run, solution, timer
 from .stream import Stream
 
 ROUTES = {
@@ -16,6 +16,8 @@ ROUTES = {
     ("POST", "/api/mytests"): mytests.add,
     ("POST", "/api/mytests/delete"): mytests.delete,
     ("POST", "/api/timer"): timer.act,
+    ("POST", "/api/sync"): cloud.sync_now,
+    ("POST", "/api/sync/resolve"): cloud.settle,
     ("GET", "/api/account"): account.status,
     ("POST", "/api/account/login"): account.login,
     ("POST", "/api/account/logout"): account.logout_,

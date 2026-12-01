@@ -4,20 +4,22 @@ each expected output also hashed for the comparison."""
 import gzip
 import json
 import re
+import shutil
 
 from ...core.errors import JudgeError
 from ...infra.remote.packs import pack
 from ...infra.remote.session import signed_in
 from ...infra.storage.meta import read_meta, toml_value
-from ...infra.storage.paths import find_judge_file, is_remote, list_tests
+from ...infra.storage.paths import find_judge_file, is_remote, judge_dir, list_tests
 from ...judging.checkers.fingerprint import fingerprint, server_checker
+from ...judging.remote.importer import install_bundle
 
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 PUBLIC_META = ("title", "difficulty", "source", "checker", "time_limit", "ref_time", "ref_lang")
 
 
 def collect(pdir):
-    """(manifest, public files, private data) for a built problem, sealed or not."""
+    """(manifest, public files, private data) for a built problem."""
     meta = read_meta(pdir)
     checker = server_checker(meta.get("checker", "exact"))
     public = {k: meta[k] for k in PUBLIC_META if k in meta}
@@ -37,7 +39,7 @@ def collect(pdir):
             out = inp.with_suffix(".out")
             if not out.exists():
                 raise JudgeError(f"tests/{group}/{out.name} is missing; run `judge build` first")
-            text = out.read_text()
+            text = out.read_bytes().decode()
             files[f"tests/{group}/{inp.name}"] = inp.read_bytes()
             tests.append({"group": group, "name": inp.stem, "hash": fingerprint(checker, text)})
             expected[f"{group}/{inp.stem}"] = text
@@ -49,15 +51,35 @@ def collect(pdir):
     return manifest, files, {"expected": expected, "ref": {"file": ref.name, "code": ref.read_text()}}
 
 
-def publish(pdir, server=None):
-    """Uploads a new version of the problem. Returns the server's answer: {slug, version, tests}."""
+def author_files(pdir):
+    """The author package: every .judge/ source except the generated tests, and the full problem.toml."""
+    root = judge_dir(pdir)
+    judge = {f.relative_to(root).as_posix(): f.read_bytes() for f in sorted(root.rglob("*")) if f.is_file()}
+    skip = lambda name: name.startswith("tests/") or "__pycache__" in name or name.endswith("stress_fail.in")  # noqa: E731
+    files = {f".judge/{name}": data for name, data in judge.items() if not skip(name)}
+    files["problem.toml"] = (pdir / "problem.toml").read_bytes()
+    return files
+
+
+def publish(pdir, server=None, shared=False, keep=False):
+    """Uploads a new version of the problem: public bundle, private answers and the author package. Unless `keep`,
+    the folder then becomes the imported version: answers and author files removed, `judge pull` brings them back.
+    Returns the server's answer: {slug, version, tests, visibility, server}."""
     if is_remote(pdir):
         raise JudgeError("this problem was imported from a server; publish from the author's copy")
     if not SLUG.fullmatch(pdir.name):
         raise JudgeError(f"the folder name {pdir.name!r} isn't a valid slug (lowercase letters, digits, dashes)")
     manifest, files, private = collect(pdir)
+    manifest["visibility"] = "shared" if shared else "private"
+    author = author_files(pdir)
     remote = signed_in(server, timeout=300)
-    return remote.upload(f"/api/problems/{pdir.name}", {"manifest": json.dumps(manifest)}, {
+    r = remote.upload(f"/api/problems/{pdir.name}", {"manifest": json.dumps(manifest)}, {
         "bundle": ("bundle.tar.gz", pack(files)),
         "private": ("private.json.gz", gzip.compress(json.dumps(private).encode())),
-    }) | {"server": remote.base}
+        "author": ("author.tar.gz", pack(author)),
+    })
+    if not keep:
+        install_bundle(pdir, files, remote.base, r["version"])
+        for path in (judge_dir(pdir), pdir / ".build"):
+            shutil.rmtree(path, ignore_errors=True)
+    return r | {"server": remote.base}

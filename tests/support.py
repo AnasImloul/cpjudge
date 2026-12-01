@@ -38,15 +38,15 @@ class Sandbox:
     def problem(self, slug):
         return self.ws / slug
 
-    def judge(self, *args, cwd=None, timeout=300):
+    def judge(self, *args, cwd=None, timeout=300, env=None):
         """Run `judge <args>` and return the CompletedProcess (stdout and stderr merged into .out)."""
-        r = subprocess.run([sys.executable, "-m", "cpjudge", *args], cwd=cwd or self.ws, env=self.env,
+        r = subprocess.run([sys.executable, "-m", "cpjudge", *args], cwd=cwd or self.ws, env=env or self.env,
                            capture_output=True, text=True, timeout=timeout)
         r.out = r.stdout + r.stderr
         return r
 
     def use_ref_as_solution(self, slug):
-        """The examples are unsealed and their refs are function-style, so a ref is a correct user solution."""
+        """The examples ship their .judge/ folder and their refs are function-style, so a ref is a correct user solution."""
         pdir = self.problem(slug)
         shutil.copy(pdir / ".judge" / "ref.py", pdir / "solution.py")
         return pdir

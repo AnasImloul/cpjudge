@@ -17,6 +17,7 @@ import { setupShorthands } from "../ui/shorthands.js";
 import { bindShortcuts, keyHints, shortcutTitle } from "../ui/shortcuts.js";
 import { TimerWidget } from "../ui/timer.js";
 import { Actions } from "./actions.js";
+import { CloudSync } from "./cloud-sync.js";
 import { FileSync } from "./sync.js";
 
 const SAVE_STATES = { Saved: "saved", "Saving…": "saving", Unsaved: "unsaved", "Not saved": "failed", "Save failed": "failed", "Reloaded from disk": "reloaded" };
@@ -34,6 +35,7 @@ export async function startProblem(banner) {
   const { setSaveState, reportError } = helpers(banner);
   const problem = await api.get("/api/state");
   renderHeader(problem);
+  const cloud = new CloudSync({ banner });
   renderStatement($("#statement"), problem.statement);
   setupSplitters($("#workspace"), $("#right"));
   setupTabs($("#left-tabs"), { statement: $("#statement"), reference: $("#reference") });
@@ -45,7 +47,7 @@ export async function startProblem(banner) {
     root: $("#timer"), clock: $("#timer-clock"), main: $("#timer-btn"), toggle: $("#timer-toggle"),
     toggleIcon: $("#timer-toggle-icon"), stop: $("#timer-stop"), discard: $("#timer-discard"), keep: $("#timer-keep"),
     solved: $("#solved"),
-    onAction: (action) => api.post("/api/timer", { action }).then((s) => timer.set(s)).catch(reportError),
+    onAction: (action) => api.post("/api/timer", { action }).then((s) => { timer.set(s); cloud.kick(500); }).catch(reportError),
   });
   timer.set(problem.timer);
 
@@ -58,7 +60,7 @@ export async function startProblem(banner) {
   const reference = new ReferencePanel($("#reference"), $("#reference-tab"), { getMonaco: () => editor.monaco, onError: reportError });
   reference.refresh();
   const updateShorthands = setupShorthands({ button: $("#lang-info"), pop: $("#lang-info-pop"), langs: problem.langs });
-  const saver = new Saver(editor, { onState: setSaveState, onConflict: (doc) => sync.conflict(doc), onError: reportError, onSaved: updateShorthands });
+  const saver = new Saver(editor, { onState: setSaveState, onConflict: (doc) => sync.conflict(doc), onError: reportError, onSaved: (doc) => { updateShorthands(doc); cloud.kick(); } });
   const sync = new FileSync({ editor, saver, banner, setSaveState });
   const open = (doc) => {
     editor.open(doc);
@@ -101,6 +103,7 @@ export async function startProblem(banner) {
     onJudged: () => {
       api.get("/api/poll").then((r) => timer.set(r.timer)).catch(() => {});
       reference.refresh();
+      cloud.now();
     },
   });
   for (const name of ["run", "test", "submit"]) $(`#btn-${name}`).title = shortcutTitle(name);
@@ -116,5 +119,6 @@ export async function startProblem(banner) {
     onError: (e) => sync.connectionError(e),
     onRecover: () => banner.hide(),
   }).start();
+  cloud.handle(problem.sync);
   editor.focus();
 }

@@ -1,7 +1,6 @@
 import time
 
 from ...infra.storage.status import load_status, save_status
-from ..reveal.unlock import sign_solved
 from .session import active_seconds
 
 
@@ -24,7 +23,6 @@ def record_attempt(pdir, kind, verdict, stage, lang, sol, max_t=None, limit=None
         if verdict == "AC":
             st["solved"] = True
             st["solved_langs"] = sorted(set(st.get("solved_langs", [])) | {lang})
-            sign_solved(st, pdir)
     sess = st.get("session")
     finished = None
     if sess:

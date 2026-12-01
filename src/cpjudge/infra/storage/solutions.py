@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from ...core.errors import JudgeError
@@ -5,8 +6,9 @@ from ..langs.templates import TEMPLATES
 
 
 def solution_candidates(pdir):
-    """The problem's solution.* files, most recently edited first."""
-    cands = [f for f in pdir.glob("solution.*") if f.is_file()]
+    """The problem's solution.<ext> files, most recently edited first (not sync conflict copies like
+    solution.py.remote)."""
+    cands = [f for f in pdir.glob("solution.*") if f.is_file() and re.fullmatch(r"solution\.[A-Za-z0-9]+", f.name)]
     cands.sort(key=lambda f: f.stat().st_mtime, reverse=True)
     return cands
 

@@ -4,7 +4,6 @@ from .....authoring.stress.compare import stress
 from .....infra.langs.registry import load_langs
 from .....infra.storage.meta import read_meta
 from .....infra.storage.paths import find_judge_file, find_problem, judge_dir
-from .....infra.storage.sealed import is_sealed
 from .....infra.storage.solutions import find_solution
 from ...term import cyan, dim, green, red, truncate
 
@@ -25,7 +24,7 @@ def cmd_stress(args):
     meta = read_meta(pdir)
     langs = load_langs()
     other_src = find_solution(pdir, args.file)[0] if args.file else find_judge_file(pdir, "brute")
-    save_to = pdir / "stress_fail.in" if args.file or is_sealed(pdir) else judge_dir(pdir) / "stress_fail.in"
+    save_to = pdir / "stress_fail.in" if args.file else judge_dir(pdir) / "stress_fail.in"
     base = args.seed if args.seed is not None else random.randrange(10**6, 10**7)
     for ev in stress(pdir, meta, langs, other_src, args.n, base, args.timeout, save_to, user_solution=bool(args.file)):
         kind = ev["type"]

@@ -1,12 +1,9 @@
-from pathlib import PurePosixPath
-
 from ...core.errors import JudgeError
 from ...infra.remote.client import RemoteError
 from ...infra.remote.session import signed_in
 from ...infra.storage.meta import read_meta
 from ...infra.storage.paths import is_remote, judge_dir
-from ...infra.storage.sealed import is_sealed, sealed_files
-from .unlock import is_unlocked
+from ...infra.storage.status import load_status
 
 LOCKED = "the reference solution unlocks after an Accepted `judge submit`"
 
@@ -25,19 +22,13 @@ def remote_reference(pdir):
 
 
 def reference(pdir):
-    """(file name, source) of the reference solution. Sealed sources are read in memory, never written out.
-    Raises Locked until the problem is solved."""
+    """(file name, source) of the reference solution. Raises Locked until the problem is solved: on the server for
+    an imported problem, in .status.json for a local one."""
     if is_remote(pdir):
         return remote_reference(pdir)
-    if not is_unlocked(pdir):
+    if not load_status(pdir).get("solved"):
         raise Locked(LOCKED)
-    if is_sealed(pdir):
-        files = sealed_files(pdir)
-        names = sorted(n for n in files if "/" not in n and PurePosixPath(n).stem == "ref")
-        read = lambda n: files[n].decode(errors="replace")  # noqa: E731
-    else:
-        names = sorted(f.name for f in judge_dir(pdir).glob("ref.*") if f.is_file())
-        read = lambda n: (judge_dir(pdir) / n).read_text(errors="replace")  # noqa: E731
-    if not names:
+    refs = sorted(f for f in judge_dir(pdir).glob("ref.*") if f.is_file())
+    if not refs:
         raise JudgeError("this problem has no reference solution")
-    return names[0], read(names[0])
+    return refs[0].name, refs[0].read_text(errors="replace")

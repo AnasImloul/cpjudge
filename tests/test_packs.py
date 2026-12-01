@@ -13,6 +13,12 @@ NEAR = ("import sys\nlines = sys.stdin.read().split('\\n')\nnums, k = list(map(i
         "print(f'{pairs + 1e-9:.10f}')\n")
 
 
+def snapshot(pdir):
+    skip = (".build/", ".status.json", ".sync.json", "mytests/")
+    return {p.relative_to(pdir).as_posix(): p.read_bytes() for p in pdir.rglob("*")
+            if p.is_file() and not p.relative_to(pdir).as_posix().startswith(skip)}
+
+
 class PacksTest(WorkerCase):
     @classmethod
     def setUpClass(cls):
@@ -25,8 +31,8 @@ class PacksTest(WorkerCase):
     def setUp(self):
         self.sign_in("alice")
 
-    def publish(self, slug):
-        r = self.box.judge("publish", cwd=self.box.problem(slug))
+    def publish(self, slug, *extra):
+        r = self.box.judge("publish", "--keep", *extra, cwd=self.box.problem(slug))
         self.assertEqual(r.returncode, 0, r.out)
         return r
 
@@ -36,7 +42,7 @@ class PacksTest(WorkerCase):
         return self.mine / slug
 
     def test_publish_import_solve(self):
-        self.publish("pair-sum-count")
+        self.publish("pair-sum-count", "--shared")
         pdir = self.imported("pair-sum-count")
         self.assertIn("pair-sum-count", self.box.judge("import", "--list", cwd=self.mine).out)
         files = [p.relative_to(pdir).as_posix() for p in pdir.rglob("*") if p.is_file()]
@@ -98,6 +104,37 @@ class PacksTest(WorkerCase):
         self.imported("balanced-brackets", "--force")
         self.assertTrue((pdir / "solution.py").exists())
         self.assertEqual(self.box.judge("test", cwd=pdir).returncode, 0)
+
+    def test_publish_hands_over_to_the_server_and_pull_restores(self):
+        src = self.box.problem("island-count")
+        copy = self.box.problem("islands")
+        shutil.copytree(src, copy, ignore=shutil.ignore_patterns(".build", "solution.*", ".status.json"))
+        before = snapshot(copy)
+        ref = (copy / ".judge" / "ref.py").read_text()
+        r = self.box.judge("publish", cwd=copy)
+        self.assertEqual(r.returncode, 0, r.out)
+        self.assertFalse((copy / ".judge").exists())
+        self.assertIn("remote_server", (copy / "problem.toml").read_text())
+        (copy / "solution.py").write_text(ref)
+        self.assertEqual(self.box.judge("submit", cwd=copy).returncode, 0)
+        pulled = self.box.tmp / "pulled"
+        r = self.box.judge("pull", "islands", "--to", str(pulled))
+        self.assertEqual(r.returncode, 0, r.out)
+        self.assertEqual(snapshot(pulled), before)
+        r = self.box.judge("pull", "islands", cwd=self.box.ws)
+        self.assertEqual(r.returncode, 0, r.out)
+        self.assertEqual({k: v for k, v in snapshot(copy).items() if k != "solution.py"}, before)
+        self.assertEqual(self.box.judge("check", cwd=copy).returncode, 0)
+
+    def test_private_problems_are_admin_only(self):
+        self.publish("island-count")
+        self.sign_in("bob")
+        self.assertNotIn("island-count", self.box.judge("import", "--list", cwd=self.mine).out)
+        r = self.box.judge("import", "island-count", cwd=self.mine)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no problem named island-count", r.out)
+        r = self.box.judge("pull", "island-count", "--to", str(self.box.tmp / "nope"))
+        self.assertNotEqual(r.returncode, 0)
 
     def test_only_admins_publish_and_only_signed_in_users_import(self):
         self.sign_in("bob")

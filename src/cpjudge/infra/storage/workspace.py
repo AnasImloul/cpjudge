@@ -2,6 +2,7 @@
 
     problems = "problems"   # folder holding <slug>/problem.toml, relative to judge.toml
     name = "cp"             # optional, shown in the web app
+    sync = true             # optional: keep solutions, mytests and progress on the server you're signed in to
 
 Without one, the workspace is the problem's parent folder (inside a problem), else $CP_HOME/problems
 when CP_HOME is set, else the current folder."""
@@ -19,6 +20,7 @@ FILE = "judge.toml"
 class Workspace:
     problems: Path
     name: str
+    sync: bool = False
 
 
 def find_workspace(start=None):
@@ -43,7 +45,7 @@ def _load(f):
     problems = (f.parent / data.get("problems", "problems")).resolve()
     if not problems.is_dir():
         raise JudgeError(f"{f}: problems folder {problems} doesn't exist")
-    return Workspace(problems, data.get("name") or f.parent.name)
+    return Workspace(problems, data.get("name") or f.parent.name, data.get("sync") is True)
 
 
 def problem_dirs(problems):

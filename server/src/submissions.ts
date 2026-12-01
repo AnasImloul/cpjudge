@@ -29,7 +29,7 @@ function newId(): string {
 export async function create(env: Env, request: Request, [slug]: string[]): Promise<Response> {
   const user = await authenticate(env, request);
   const body = await readJson(request);
-  const p = await getProblem(env, slug);
+  const p = await getProblem(env, slug, user);
   if (Number(body.version) !== p.version) {
     throw new HttpError(409, `${slug} was updated on the server (v${p.version}); run \`judge import ${slug} --force\``);
   }
@@ -49,7 +49,7 @@ export async function check(env: Env, request: Request, [id]: string[]): Promise
   const sub = await env.DB.prepare("SELECT id, slug, version, kind, lang, passed FROM submissions WHERE id = ? AND user_id = ?")
     .bind(id, user.id).first<Submission>();
   if (!sub) throw new HttpError(404, "no such submission");
-  const p = await getProblem(env, sub.slug);
+  const p = await getProblem(env, sub.slug, user);
   if (p.version !== sub.version) throw new HttpError(409, `${sub.slug} was updated on the server; run \`judge import ${sub.slug} --force\``);
   const body = await readJson(request);
   const group = text(body, "group", 10);

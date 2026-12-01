@@ -2,7 +2,6 @@ from pathlib import Path
 
 from ...core.errors import JudgeError
 from .meta import read_meta
-from .sealed import is_sealed, sealed_program, sealed_tests
 
 REMOTE = ".remote"
 
@@ -29,14 +28,12 @@ def is_remote(pdir):
 
 
 def find_judge_file(pdir, stem, required=True):
-    """Path to .judge/<stem>.<ext> (decrypted to a session folder when the problem is sealed)."""
+    """Path to .judge/<stem>.<ext> (.remote/ for an imported problem)."""
     if is_remote(pdir):
         names = [h.name for h in sorted((pdir / REMOTE).glob(f"{stem}.*")) if h.is_file()]
         materialize = lambda name: pdir / REMOTE / name  # noqa: E731
         if not names and required:
             raise JudgeError(f"this problem was imported: its {stem} stays on the server")
-    elif is_sealed(pdir):
-        names, materialize = sealed_program(pdir, stem)
     else:
         names = [h.name for h in sorted(judge_dir(pdir).glob(f"{stem}.*")) if h.is_file()]
         materialize = lambda name: judge_dir(pdir) / name  # noqa: E731
@@ -50,12 +47,10 @@ def find_judge_file(pdir, stem, required=True):
 
 
 def list_tests(pdir, group):
-    """The group's .in files: Paths, or in-memory MemFiles for a sealed problem."""
-    if is_sealed(pdir):
-        return sealed_tests(pdir, group)
+    """The group's hidden .in files."""
     d = (pdir / REMOTE if is_remote(pdir) else judge_dir(pdir)) / "tests" / group
     return sorted(d.glob("*.in")) if d.exists() else []
 
 
 def is_built(pdir):
-    return is_sealed(pdir) or bool(list_tests(pdir, "correct"))
+    return bool(list_tests(pdir, "correct"))

@@ -2,7 +2,6 @@ import re
 
 from ....core.errors import JudgeError
 from ....infra.langs.registry import load_langs
-from ....infra.storage.sealed import judge_session
 from ....judging.cases.mytests import add_mytest
 from .text import normalize_input, text
 
@@ -18,7 +17,7 @@ def checked_name(name):
 def add(ctx, params):
     name = checked_name(params.get("name"))
     pdir = ctx.problem(params).pdir
-    with ctx.lock, judge_session():
+    with ctx.lock:
         dest, out = add_mytest(pdir, load_langs(), normalize_input(params["input"]), name,
                                bool(params.get("force")))
     return {"name": f"my-{dest.stem}", "stem": dest.stem, "expected": text(out)}

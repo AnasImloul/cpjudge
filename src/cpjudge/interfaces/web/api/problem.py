@@ -4,6 +4,7 @@ from ....infra.storage.solutions import solution_candidates
 from ....judging.cases.test import sample_tests
 from ....judging.signature.langs import TABLES
 from ....judging.signature.spec import load_spec
+from .cloud import outcome
 from .solution import mtime, payload
 from .timer import timer_state
 
@@ -38,6 +39,8 @@ def io_spec(pdir):
 def state(ctx, params):
     problem = ctx.problem(params)
     pdir = problem.pdir
+    with ctx.lock:
+        synced = outcome(pdir)
     meta = read_meta(pdir)
     langs = load_langs()
     sols = solution_candidates(pdir)
@@ -59,6 +62,7 @@ def state(ctx, params):
         "solution": current,
         "timer": timer_state(pdir),
         "io": io_spec(pdir),
+        "sync": synced,
     }
 
 

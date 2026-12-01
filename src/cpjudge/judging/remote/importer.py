@@ -18,23 +18,11 @@ def list_problems():
     return signed_in().get("/api/problems")["problems"]
 
 
-def import_problem(problems_dir, slug, force=False):
-    """Returns (problem folder, version). With `force`, refreshes an earlier import, keeping your solutions,
-    mytests and progress."""
-    if not SLUG.fullmatch(slug):
-        raise JudgeError(f"not a problem name: {slug!r}")
-    remote = signed_in()
-    data, headers = remote.download(f"/api/problems/{slug}/bundle")
-    version = int({k.lower(): v for k, v in headers.items()}["x-problem-version"])
-    files = unpack(data)
-    pdir = problems_dir / slug
-    if pdir.exists():
-        if not (pdir / "problem.toml").exists() or not is_remote(pdir):
-            raise JudgeError(f"{pdir} already exists and isn't an imported problem; not touching it")
-        if not force:
-            raise JudgeError(f"{slug} is already imported; `judge import {slug} --force` updates it")
-        shutil.rmtree(pdir / REMOTE, ignore_errors=True)
-        shutil.rmtree(pdir / "samples", ignore_errors=True)
+def install_bundle(pdir, files, server, version):
+    """Lay out a problem as imported: public files in the folder, hidden inputs and validator in .remote/, the
+    server and version in problem.toml. Replaces earlier bundle files; your solutions, mytests and progress stay."""
+    shutil.rmtree(pdir / REMOTE, ignore_errors=True)
+    shutil.rmtree(pdir / "samples", ignore_errors=True)
     for name, content in files.items():
         if TOP.fullmatch(name):
             dest = pdir / name
@@ -47,5 +35,27 @@ def import_problem(problems_dir, slug, force=False):
     if not (pdir / "problem.toml").exists():
         raise JudgeError("the bundle has no problem.toml")
     with open(pdir / "problem.toml", "a") as f:
-        f.write(f"remote_server = {toml_value(remote.base)}\nremote_version = {version}\n")
+        f.write(f"remote_server = {toml_value(server)}\nremote_version = {version}\n")
+
+
+def download_bundle(remote, slug):
+    """(files, version) of the problem's current public bundle."""
+    if not SLUG.fullmatch(slug):
+        raise JudgeError(f"not a problem name: {slug!r}")
+    data, headers = remote.download(f"/api/problems/{slug}/bundle")
+    return unpack(data), int({k.lower(): v for k, v in headers.items()}["x-problem-version"])
+
+
+def import_problem(problems_dir, slug, force=False):
+    """Returns (problem folder, version). With `force`, refreshes an earlier import, keeping your solutions,
+    mytests and progress."""
+    remote = signed_in()
+    files, version = download_bundle(remote, slug)
+    pdir = problems_dir / slug
+    if pdir.exists():
+        if not (pdir / "problem.toml").exists() or not is_remote(pdir):
+            raise JudgeError(f"{pdir} already exists and isn't an imported problem; not touching it")
+        if not force:
+            raise JudgeError(f"{slug} is already imported; `judge import {slug} --force` updates it")
+    install_bundle(pdir, files, remote.base, version)
     return pdir, version

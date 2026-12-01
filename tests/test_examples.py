@@ -80,6 +80,17 @@ class ExamplesTest(unittest.TestCase):
         r = self.box.judge("add", "bad", "-i", "bad.txt", cwd=pdir)
         self.assertNotEqual(r.returncode, 0, r.out)
 
+    def test_solution_shows_after_a_local_accepted_submit(self):
+        with Sandbox() as box:
+            pdir = box.use_ref_as_solution("balanced-brackets")
+            r = box.judge("solution", cwd=pdir)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("unlocks after", r.out)
+            self.assertEqual(box.judge("submit", cwd=pdir).returncode, 0)
+            r = box.judge("solution", cwd=pdir)
+            self.assertEqual(r.returncode, 0, r.out)
+            self.assertIn("def isBalanced", r.out)
+
     def test_author_checks_pass(self):
         for slug in SLUGS:
             with self.subTest(slug=slug):

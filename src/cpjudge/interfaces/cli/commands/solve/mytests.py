@@ -56,7 +56,7 @@ def register(sub):
     p.add_argument("-i", "--input", help="read the input from this file (default: stdin)")
     p.add_argument("-f", "--force", action="store_true")
     p.add_argument("-q", "--quiet", action="store_true", help="don't print the expected output")
-    p.set_defaults(fn=cmd_add)
+    p.set_defaults(fn=cmd_add, syncs=True)
 
     p = sub.add_parser("validate", help="check input files against the problem's constraints")
     p.add_argument("files", nargs="*", help="default: everything in mytests/")

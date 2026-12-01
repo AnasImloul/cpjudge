@@ -6,7 +6,7 @@ import subprocess
 from .....core.errors import JudgeError
 from .....infra.langs.registry import load_langs, resolve_lang
 from .....infra.storage.paths import find_problem
-from .....infra.storage.solutions import create_solution
+from .....infra.storage.solutions import create_solution, solution_candidates
 from .....judging.signature.langs import TABLES
 from .....judging.signature.program import starter
 from ...term import dim, green
@@ -50,7 +50,7 @@ def cmd_work(args):
     pdir = find_problem()
     if not shutil.which("tmux"):
         raise JudgeError("tmux not found (brew install tmux)")
-    existing = sorted(pdir.glob("solution.*"))
+    existing = sorted(solution_candidates(pdir))
     if existing:
         sol = existing[0]
     else:
@@ -72,7 +72,7 @@ def register(sub):
     p.add_argument("-f", "--force", action="store_true")
     p.add_argument("--program", action="store_true",
                    help="full stdin/stdout program instead of the function starter")
-    p.set_defaults(fn=cmd_init)
+    p.set_defaults(fn=cmd_init, syncs=True)
 
     p = sub.add_parser("work", help="open a tmux workspace: editor, shell and statement")
     p.add_argument("lang", nargs="?", help="language for a new solution file (default python)")

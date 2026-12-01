@@ -9,6 +9,7 @@ export interface Private {
 
 export const bundleKey = (slug: string, version: number) => `bundles/${slug}/${version}.tar.gz`;
 export const privateKey = (slug: string, version: number) => `private/${slug}/${version}.json.gz`;
+export const authorKey = (slug: string, version: number) => `author/${slug}/${version}.tar.gz`;
 
 export async function loadPrivate(env: Env, slug: string, version: number): Promise<Private> {
   const obj = await env.PACKS.get(privateKey(slug, version));

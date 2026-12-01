@@ -45,8 +45,8 @@ def register(sub):
     p.add_argument("-c", "--case", action="append", metavar="NAME",
                    help="run only this case (repeatable; globs ok; s3 or 3 = sample-3)")
     p.add_argument("-l", "--list", action="store_true", help="list test case names")
-    p.set_defaults(fn=lambda a: cmd_test(a, submit=False))
+    p.set_defaults(fn=lambda a: cmd_test(a, submit=False), syncs=True)
 
     p = sub.add_parser("submit", help="run correctness + load (speed) tests")
     p.add_argument("file", nargs="?")
-    p.set_defaults(fn=lambda a: cmd_test(a, submit=True))
+    p.set_defaults(fn=lambda a: cmd_test(a, submit=True), syncs=True)

@@ -17,8 +17,8 @@ problems/<slug>/
   samples/          user-visible examples: N.in, optional N.out (hand-verified, checked against ref), optional N.md (explanation)
   mytests/          the user's own tests (they add these; never write here)
   solution.<ext>    the user's code (never create or edit this)
-  .judge.sealed     the .judge/ folder encrypted by `judge seal` (key in this machine's key store); what ships
-  .judge/           author side, spoilers (exists only while authoring; `judge seal` encrypts and deletes it):
+  .remote/          after `judge publish`: hidden inputs and the validator (answers stay on the server)
+  .judge/           author side, spoilers (exists only while authoring; `judge publish` uploads and removes it):
     ref.py          reference solution (optimal)
     brute.py        independent, obviously-correct slow solution
     validate.py     strict input validator (exit 0 valid, else print reason + exit 1)
@@ -73,10 +73,9 @@ user's code gets): it is what the user sees in the Solution tab after an Accepte
     `judge submit <path>` from the problem folder. It must AC with a clear margin. Also submit a
     solution that's one complexity class too slow, and confirm it TLEs. If the honest one is close
     to the limit, raise `time_factor` or `time_floor` in problem.toml and run `judge calibrate`.
-12. `judge seal` as the very last step: encrypts `.judge/` into `.judge.sealed` with this machine's key (macOS
-    Keychain / Linux Secret Service / owner-only key file) and deletes the plaintext. Every user command works on
-    sealed problems; `judge build` refuses. Delete any plaintext copies you made in scratch folders too.
-    To change a sealed problem later, decrypt it with `cpjudge.infra.storage.sealed.sealed_files`, edit, rebuild, reseal.
-13. Optionally `judge publish` to share it through the server (needs `judge login` as an admin).
-14. Report back briefly: slug and path, I/O format, checker, time limit vs ref time, test counts,
+12. `judge publish` as the very last step (signed in as an admin): uploads the problem, answers and author files,
+    then turns the folder into the imported version, so the answers exist only on the server. Add `--shared` to make
+    it visible to everyone on the server's allowlist. Delete any plaintext copies you made in scratch folders too.
+    To change it later: `judge pull <slug>`, edit, `judge build`, `judge check`, `judge publish` (the next version).
+13. Report back briefly: slug and path, I/O format, checker, time limit vs ref time, test counts,
     and any interpretation choices. Don't reveal the algorithm or the ref code unless asked.

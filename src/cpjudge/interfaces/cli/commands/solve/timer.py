@@ -63,10 +63,10 @@ def cmd_stop(args):
 def register(sub):
     p = sub.add_parser("start", help="start the solve timer (report printed on AC)")
     p.add_argument("--restart", action="store_true", help="reset a running timer")
-    p.set_defaults(fn=cmd_start)
+    p.set_defaults(fn=cmd_start, syncs=True)
 
     for name, fn, h in (("pause", cmd_pause, "pause the timer"), ("resume", cmd_resume, "resume the timer"),
                         ("status", cmd_status, "show the timer and past solve times"),
                         ("stop", cmd_stop, "discard the running timer")):
         p = sub.add_parser(name, help=h)
-        p.set_defaults(fn=fn)
+        p.set_defaults(fn=fn, syncs=True)

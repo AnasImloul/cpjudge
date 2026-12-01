@@ -1,7 +1,6 @@
 from ....core.errors import CompileError, JudgeError
 from ....infra.langs.registry import load_langs
 from ....infra.storage.meta import read_meta
-from ....infra.storage.sealed import judge_session
 from ....judging.checkers.registry import get_checker
 from ....judging.engine.suite import run_suite
 from ....judging.signature.program import solution_program
@@ -18,7 +17,7 @@ def judge(ctx, params):
 
 
 def events(ctx, pdir, path, submit):
-    with ctx.lock, judge_session():
+    with ctx.lock:
         meta, langs = read_meta(pdir), load_langs()
         prog = solution_program(pdir, path, langs)
         built, msg = prog.build()

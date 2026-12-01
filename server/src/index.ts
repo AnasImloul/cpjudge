@@ -2,6 +2,7 @@ import * as auth from "./auth";
 import { HttpError, json } from "./http";
 import * as problems from "./problems";
 import * as submissions from "./submissions";
+import * as sync from "./sync";
 
 type Handler = (env: Env, request: Request, params: string[]) => Response | Promise<Response>;
 
@@ -19,8 +20,15 @@ const ROUTES: [string, RegExp, Handler][] = [
   ["GET", new RegExp(`^/api/problems/${SLUG}$`), problems.meta],
   ["GET", new RegExp(`^/api/problems/${SLUG}/bundle$`), problems.bundle],
   ["GET", new RegExp(`^/api/problems/${SLUG}/solution$`), problems.solution],
+  ["GET", new RegExp(`^/api/problems/${SLUG}/author$`), problems.author],
+  ["GET", new RegExp(`^/api/problems/${SLUG}/answers$`), problems.answers],
   ["POST", new RegExp(`^/api/problems/${SLUG}/submissions$`), submissions.create],
   ["POST", /^\/api\/submissions\/([0-9a-f]{32})\/check$/, submissions.check],
+  ["GET", /^\/api\/sync$/, sync.overview],
+  ["GET", new RegExp(`^/api/sync/${SLUG}$`), sync.state],
+  ["GET", new RegExp(`^/api/sync/${SLUG}/blobs/([0-9a-f]{64})$`), sync.blob],
+  ["PUT", new RegExp(`^/api/sync/${SLUG}/files$`), sync.putFile],
+  ["PUT", new RegExp(`^/api/sync/${SLUG}/progress$`), sync.putProgress],
 ];
 
 function route(method: string, path: string): [Handler, string[]] {

@@ -2,9 +2,10 @@ import argparse
 import sys
 
 from ...core.errors import CompileError, JudgeError
-from ...infra.storage.sealed import judge_session
+from ...infra.storage.paths import find_problem
+from ...sync.workspace import auto_sync
 from .commands import MODULES
-from .term import red, truncate, verdict_str
+from .term import dim, red, truncate, verdict_str, yellow
 
 
 def build_parser():
@@ -17,11 +18,39 @@ def build_parser():
     return ap
 
 
-def dispatch(args):
-    """Run a command and map failures to messages and exit codes."""
+def sync_target(args):
+    """The problem folder to sync around this command, if it changes your work and runs inside a problem."""
+    if not getattr(args, "syncs", False):
+        return None
     try:
-        with judge_session():
-            return args.fn(args) or 0
+        return find_problem()
+    except JudgeError:
+        return None
+
+
+def report_sync(outcome):
+    result, error = outcome
+    if error:
+        print(dim(f"sync skipped: {error}"), file=sys.stderr)
+    elif result:
+        if result.pulled:
+            print(dim(f"synced from the server: {', '.join(result.pulled)}"))
+        for path in result.conflicts:
+            print(yellow(f"{path} also changed on another device: their version is in {path}.remote. "
+                         "Delete it to keep yours, or copy it over yours to take theirs."))
+
+
+def dispatch(args):
+    """Run a command and map failures to messages and exit codes. Commands that change your work sync the
+    problem with the server before and after, when the workspace syncs."""
+    try:
+        pdir = sync_target(args)
+        if pdir:
+            report_sync(auto_sync(pdir))
+        code = args.fn(args) or 0
+        if pdir:
+            report_sync(auto_sync(pdir))
+        return code
     except CompileError as e:
         print(verdict_str("CE") + f" compiling {e.label}:\n" + truncate(e.output, 4000))
         return 1

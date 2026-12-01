@@ -7,7 +7,6 @@ from pathlib import Path
 from ...core.config import AUTHOR_TIMEOUT
 from ...core.errors import CompileError
 from ..langs.registry import lang_for
-from ..storage.sealed import build_root
 from .runner import run_cmd
 
 
@@ -31,7 +30,7 @@ class Program:
         generated = self.transform(raw.decode(errors="replace")) if self.transform else None
         extra = generated[1].encode() if generated else b""
         digest = hashlib.sha1(raw + json.dumps(self.spec).encode() + extra).hexdigest()[:12]
-        bindir = build_root(self.pdir, self.src) / f"{self.src.stem}-{self.lang}-{digest}"
+        bindir = self.pdir / ".build" / f"{self.src.stem}-{self.lang}-{digest}"
         binpath = bindir / self.src.stem
         run_src = bindir / "src" / generated[0] if generated else self.src
         self.alias = (str(run_src).encode(), str(self.src).encode()) if generated else None

@@ -1,5 +1,5 @@
 from ...infra.process.runner import describe_exit
-from ...infra.storage.sealed import MemFile
+from ...infra.storage.memfile import MemFile
 
 
 def run_only(prog, test, timeout):
