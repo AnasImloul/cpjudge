@@ -14,7 +14,11 @@ authoring/   scaffold, build, calibrate, stress, seal
 judging/     checkers, test cases, engine (yields event dicts), timer, signature (io.toml + 9 language tables), reveal
 infra/       languages and processes, storage (problem files, sealed archives, workspace), secrets (cipher, key store)
 core/        config and errors
+accounts/    (beside authoring/judging) GitHub sign-in to the server: redirect flow with PKCE, device flow, session
 ```
+
+`server/` is the optional Cloudflare Worker (TypeScript, D1): GitHub OAuth code exchange (the client secret
+lives only there), sessions (stored hashed), an allowlist. `npm run --prefix server typecheck`.
 
 Rules: one responsibility per file, no file over 200 lines, commands register via `register(sub)`.
 

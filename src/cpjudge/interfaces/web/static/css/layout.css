@@ -128,3 +128,9 @@ body { display: flex; flex-direction: column; overflow: hidden; }
   .console { height: 50vh; }
   .gutter, .hint, .file-name { display: none; }
 }
+
+.topbar > .brand { margin-right: auto; }
+.account { display: flex; align-items: center; gap: 2px; }
+.account:empty { display: none; }
+.account-name { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim); padding: 0 4px; }
+.account-name .icon { width: 15px; height: 15px; }

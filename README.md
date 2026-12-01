@@ -110,6 +110,13 @@ decrypt their own problems.
 - Interactive problems (the judge talking back to your program) aren't supported.
 - The web UI loads Monaco and marked from a CDN, so it needs an internet connection.
 
+## Optional server
+
+`server/` is a Cloudflare Worker that the judge can sign in to with GitHub (`judge login`, `judge whoami`,
+`judge logout`, or the Sign in button in the web UI). It's the groundwork for shared problem packs whose answers
+stay on the server. Everything else works without it. `judge login --device` signs in with a code on machines
+without a browser; `--server URL` or `$JUDGE_SERVER` picks the server.
+
 ## Development
 
 ```sh
@@ -118,7 +125,8 @@ python -m unittest discover -s tests -t .
 
 The tests run the CLI and the web server against throwaway copies of `examples/`, and run a function-style
 solution through the generated harness in every language whose toolchain is installed (others are skipped).
-CI runs them on Linux and macOS.
+With `npm install --prefix server`, they also run the Worker locally under `wrangler dev` against a fake GitHub to
+test sign-in. CI runs everything on Linux and macOS.
 
 ## License
 

@@ -16,6 +16,14 @@ def send_json(handler, status, payload):
     handler.wfile.write(body)
 
 
+def send_redirect(handler, location):
+    handler.send_response(302)
+    handler.send_header("Location", location)
+    handler.send_header("Content-Length", "0")
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+
+
 def send_stream(handler, events):
     """Newline-delimited JSON, one event per line, flushed as produced. The connection closes at the end."""
     handler.send_response(200)

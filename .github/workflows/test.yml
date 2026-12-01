@@ -40,6 +40,10 @@ jobs:
           ruby-version: "3.3"
       - uses: denoland/setup-deno@v2
       - uses: dtolnay/rust-toolchain@stable
+      - name: Server dependencies
+        run: npm ci --prefix server
+      - name: Server typecheck
+        run: npm run --prefix server typecheck
       - name: Toolchains
         run: python -m cpjudge langs
         env:

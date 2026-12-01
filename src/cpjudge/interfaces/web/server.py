@@ -26,6 +26,7 @@ def serve(workspace, initial=None, port=8765, open_browser=True, on_ready=None):
     token = secrets.token_urlsafe(18)
     httpd.guard = Guard(httpd.server_port, token)
     httpd.ctx = Context(workspace, initial)
+    httpd.ctx.port, httpd.ctx.token = httpd.server_port, token
     page = f"/?{urlencode({'p': initial})}" if initial else "/"
     url = f"http://127.0.0.1:{httpd.server_port}{page}#t={token}"
     if on_ready:

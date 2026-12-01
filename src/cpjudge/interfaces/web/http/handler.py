@@ -4,7 +4,8 @@ from urllib.parse import parse_qs
 
 from ....core.errors import CompileError, InvalidInputError, JudgeError
 from ..api import ROUTES, Stream
-from .responses import send_json, send_static, send_stream
+from ..api.account import callback
+from .responses import send_json, send_redirect, send_static, send_stream
 
 
 def error_payload(e):
@@ -36,6 +37,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.server.guard.host_ok(self.headers):
             return send_json(self, 403, {"error": "forbidden host"})
         path, _, query = self.path.partition("?")
+        if method == "GET" and path == "/auth/callback":
+            return send_redirect(self, callback(self.server.ctx, {k: v[-1] for k, v in parse_qs(query).items()}))
         if not path.startswith("/api/"):
             return send_static(self, path)
         if not self.server.guard.api_ok(self.headers):

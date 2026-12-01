@@ -30,6 +30,9 @@ class Context:
         self.name = workspace.name
         self.initial = initial
         self.lock = threading.Lock()
+        self.port = None
+        self.token = None
+        self.signins = {}
 
     def problem(self, params):
         """The problem a request names (`problem` in a body, `p` in a query), confined to the workspace."""
