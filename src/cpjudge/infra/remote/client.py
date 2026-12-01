@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 
 from ...core.errors import JudgeError
+from . import tls
 
 DEFAULT_SERVER = "https://judge.imloul.com"
 
@@ -51,7 +52,7 @@ class Remote:
             headers["Authorization"] = f"Bearer {self.token}"
         req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with urllib.request.urlopen(req, timeout=self.timeout, context=tls.context()) as r:
                 body = r.read()
                 return (body, dict(r.headers)) if raw else json.loads(body or b"{}")
         except urllib.error.HTTPError as e:
