@@ -1,0 +1,17 @@
+function = "pair_sum_count"
+
+[[input]]
+name = "n"
+type = "int"
+param = false
+
+[[input]]
+name = "nums"
+type = "int[]"
+
+[[input]]
+name = "k"
+type = "int"
+
+[output]
+type = "int"

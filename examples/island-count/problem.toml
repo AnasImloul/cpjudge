@@ -1,0 +1,11 @@
+title = "Island Count"
+difficulty = "medium"
+source = "cpjudge example"
+checker = "exact"
+small_tests = 40
+load_tests = 6
+time_limit = 1.0
+time_factor = 3.0
+time_floor = 1.0
+ref_time = 0.133
+ref_lang = "python"

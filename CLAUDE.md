@@ -20,6 +20,8 @@ Rules: one responsibility per file, no file over 200 lines, commands register vi
 
 ## Verifying changes
 
-There's no test suite yet. Check changes against a real workspace: `judge test` / `judge submit` / `judge check`
-in a problem, `judge web` for the UI. For io.toml or language-table changes, run a function-style solution in all
-9 languages. `docs/authoring.md` is the problem-authoring workflow (user-facing docs, not tool internals).
+`python -m unittest discover -s tests -t .` (about a minute): CLI and web end to end on copies of `examples/`,
+sealing and the solution lock, io.toml parsing, and the generated harness in all 9 languages
+(`tests/cases_*.py` hold one solution per language per io.toml format; add a case when adding a format).
+Tests use a private key file (`JUDGE_KEYSTORE=file`), never the OS key store. UI changes still need a look in a
+browser. `docs/authoring.md` is the problem-authoring workflow (user-facing docs, not tool internals).

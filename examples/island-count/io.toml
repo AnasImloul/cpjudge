@@ -1,0 +1,14 @@
+function = "island_count"
+
+[[input]]
+names = ["n", "m"]
+type = "int"
+param = false
+
+[[input]]
+name = "grid"
+type = "str[]"
+lines = "n"
+
+[output]
+type = "int"

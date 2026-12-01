@@ -1,0 +1,68 @@
+"""io.toml specs with one solution per language: multi-case input, grids, text and floats."""
+
+CASES = {
+    "multi_case_list_and_string": {
+        "io": 'function = "shift"\ncases = true\n[[input]]\nname = "n"\ntype = "int"\nparam = false\n[[input]]\nname = "a"\ntype = "int[]"\n[[input]]\nname = "s"\ntype = "str"\n[output]\ntype = "int[]"\nsep = "space"\n',
+        "input": '3\n2\n1 2\nab\n1\n5\nxyz\n0\n\nhello\n',
+        "expected": '3 4\n8\n\n',
+        "code": {
+            'python': 'class Solution:\n    def shift(self, a, s):\n        return [x + len(s) for x in a]\n',
+            'cpp': 'class Solution { public: vector<ll> shift(vector<ll>& a, string s) { vector<ll> r; for (auto x : a) r.push_back(x + sz(s)); return r; } };\n',
+            'c': 'll* shift(ll* a, int aSize, char* s, int* returnSize) { ll* r = malloc(sizeof(ll) * (aSize + 1)); for (int i = 0; i < aSize; i++) r[i] = a[i] + (ll)strlen(s); *returnSize = aSize; return r; }\n',
+            'java': 'class Solution { public long[] shift(long[] a, String s) { long[] r = new long[a.length]; for (int i = 0; i < a.length; i++) r[i] = a[i] + s.length(); return r; } }\n',
+            'go': 'package main\n\nfunc shift(a []int, s string) []int { r := make([]int, len(a)); for i, x := range a { r[i] = x + len(s) }; return r }\n',
+            'rust': 'impl Solution { pub fn shift(a: Vec<i64>, s: String) -> Vec<i64> { a.iter().map(|x| x + s.len() as i64).collect() } }\n',
+            'js': 'var shift = function(a, s) { return a.map((x) => x + s.length); };\n',
+            'ts': 'function shift(a: number[], s: string): number[] { return a.map((x) => x + s.length); }\n',
+            'ruby': 'def shift(a, s)\n  a.map { |x| x + s.length }\nend\n',
+        },
+    },
+    "multi_case_grid_rows_bool": {
+        "io": 'function = "parity"\ncases = true\n[[input]]\nnames = ["n", "m"]\ntype = "int"\nparam = false\n[[input]]\nname = "grid"\ntype = "str[]"\nlines = "n"\n[[input]]\nname = "edges"\ntype = "int[][]"\nlines = "m"\n[output]\ntype = "bool"\ntrue = "YES"\nfalse = "NO"\n',
+        "input": '2\n2 1\n#.\n.#\n1 2\n1 3\n...\n4 5\n6 7\n8 8\n',
+        "expected": 'NO\nYES\n',
+        "code": {
+            'python': "class Solution:\n    def parity(self, grid, edges):\n        return (sum(r.count('#') for r in grid) + sum(map(sum, edges))) % 2 == 0\n",
+            'cpp': "class Solution { public: bool parity(vector<string>& grid, vector<vector<ll>>& edges) { ll s = 0; for (auto& r : grid) s += count(all(r), '#'); for (auto& e : edges) for (auto x : e) s += x; return s % 2 == 0; } };\n",
+            'c': "bool parity(char** grid, int gridSize, ll** edges, int edgesSize, int* edgesColSize) { ll s = 0; for (int i = 0; i < gridSize; i++) for (char* p = grid[i]; *p; p++) s += *p == '#'; for (int i = 0; i < edgesSize; i++) for (int j = 0; j < edgesColSize[i]; j++) s += edges[i][j]; return s % 2 == 0; }\n",
+            'java': "class Solution { public boolean parity(String[] grid, long[][] edges) { long s = 0; for (String r : grid) for (char c : r.toCharArray()) if (c == '#') s++; for (long[] e : edges) for (long x : e) s += x; return s % 2 == 0; } }\n",
+            'go': 'package main\n\nimport "strings"\n\nfunc parity(grid []string, edges [][]int) bool { s := 0; for _, r := range grid { s += strings.Count(r, "#") }; for _, e := range edges { for _, x := range e { s += x } }; return s%2 == 0 }\n',
+            'rust': "impl Solution { pub fn parity(grid: Vec<String>, edges: Vec<Vec<i64>>) -> bool { let s: i64 = grid.iter().map(|r| r.matches('#').count() as i64).sum::<i64>() + edges.iter().flatten().sum::<i64>(); s % 2 == 0 } }\n",
+            'js': "var parity = function(grid, edges) { let s = 0; for (const r of grid) for (const c of r) if (c === '#') s++; for (const e of edges) for (const x of e) s += x; return s % 2 === 0; };\n",
+            'ts': "function parity(grid: string[], edges: number[][]): boolean { let s = 0; for (const r of grid) for (const c of r) if (c === '#') s++; for (const e of edges) for (const x of e) s += x; return s % 2 === 0; }\n",
+            'ruby': "def parity(grid, edges)\n  (grid.sum { |r| r.count('#') } + edges.flatten.sum).even?\nend\n",
+        },
+    },
+    "scalars_then_text": {
+        "io": 'function = "f5"\n[[input]]\nnames = ["a", "b"]\ntype = "int"\n[[input]]\nname = "body"\ntype = "text"\n[output]\ntype = "int"\n',
+        "input": '2 3\n#.#\n..#\n',
+        "expected": '9\n',
+        "code": {
+            'python': "class Solution:\n    def f5(self, a, b, body):\n        return a * b + body.count('#')\n",
+            'cpp': "class Solution { public: ll f5(ll a, ll b, string body) { return a * b + count(all(body), '#'); } };\n",
+            'c': "ll f5(ll a, ll b, char* body) { ll s = a * b; for (char* p = body; *p; p++) s += *p == '#'; return s; }\n",
+            'java': "class Solution { public long f5(long a, long b, String body) { return a * b + body.chars().filter(c -> c == '#').count(); } }\n",
+            'go': 'package main\n\nimport "strings"\n\nfunc f5(a int, b int, body string) int { return a*b + strings.Count(body, "#") }\n',
+            'rust': "impl Solution { pub fn f5(a: i64, b: i64, body: String) -> i64 { a * b + body.matches('#').count() as i64 } }\n",
+            'js': "var f5 = function(a, b, body) { return a * b + [...body].filter((c) => c === '#').length; };\n",
+            'ts': "function f5(a: number, b: number, body: string): number { return a * b + [...body].filter((c) => c === '#').length; }\n",
+            'ruby': "def f5(a, b, body)\n  a * b + body.count('#')\nend\n",
+        },
+    },
+    "float_scalar_and_lists": {
+        "io": 'function = "f6"\n[[input]]\nname = "scale"\ntype = "float"\n[[input]]\nname = "xs"\ntype = "float[]"\n[[input]]\nname = "n"\ntype = "int"\nparam = false\n[[input]]\nname = "ys"\ntype = "float[]"\nlines = "n"\n[output]\ntype = "float"\nprecision = 3\n',
+        "input": '2.0\n1.5 2.25 3.1\n2\n0.25\n0.5\n',
+        "expected": '5.317\n',
+        "code": {
+            'python': 'class Solution:\n    def f6(self, scale, xs, ys):\n        return scale * sum(xs) / len(xs) + sum(ys)\n',
+            'cpp': 'class Solution { public: double f6(double scale, vector<double>& xs, vector<double>& ys) { double s = 0, t = 0; for (double x : xs) s += x; for (double y : ys) t += y; return scale * s / sz(xs) + t; } };\n',
+            'c': 'double f6(double scale, double* xs, int xsSize, double* ys, int ysSize) { double s = 0, t = 0; for (int i = 0; i < xsSize; i++) s += xs[i]; for (int i = 0; i < ysSize; i++) t += ys[i]; return scale * s / xsSize + t; }\n',
+            'java': 'class Solution { public double f6(double scale, double[] xs, double[] ys) { double s = 0, t = 0; for (double x : xs) s += x; for (double y : ys) t += y; return scale * s / xs.length + t; } }\n',
+            'go': 'package main\n\nfunc f6(scale float64, xs []float64, ys []float64) float64 { s, t := 0.0, 0.0; for _, x := range xs { s += x }; for _, y := range ys { t += y }; return scale*s/float64(len(xs)) + t }\n',
+            'rust': 'impl Solution { pub fn f6(scale: f64, xs: Vec<f64>, ys: Vec<f64>) -> f64 { scale * xs.iter().sum::<f64>() / xs.len() as f64 + ys.iter().sum::<f64>() } }\n',
+            'js': 'var f6 = function(scale, xs, ys) { const sum = (a) => a.reduce((p, q) => p + q, 0); return scale * sum(xs) / xs.length + sum(ys); };\n',
+            'ts': 'function f6(scale: number, xs: number[], ys: number[]): number { const sum = (a: number[]) => a.reduce((p, q) => p + q, 0); return scale * sum(xs) / xs.length + sum(ys); }\n',
+            'ruby': 'def f6(scale, xs, ys)\n  scale * xs.sum / xs.length + ys.sum\nend\n',
+        },
+    },
+}

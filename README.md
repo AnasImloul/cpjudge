@@ -28,6 +28,27 @@ uv tool install --editable .         # for development: edits take effect immedi
 
 ## Quick start
 
+The repo comes with three example problems. Try them:
+
+```sh
+cd examples
+judge web            # the problem list in your browser
+```
+
+Or from the terminal:
+
+```sh
+cd examples/pair-sum-count
+judge init python    # starter: the function signature, input parsed for you
+judge test           # samples, your own tests, then the hidden correctness tests
+judge submit         # the above plus the speed tests
+```
+
+The examples ship unsealed so they work on any machine, which means their answers are in plain sight in each
+`.judge/` folder. Don't look if you want to solve them.
+
+## Your own problems
+
 A workspace is a folder with a `judge.toml` that says where its problems live:
 
 ```toml
@@ -35,14 +56,8 @@ problems = "problems"   # folder holding <slug>/problem.toml, relative to this f
 name = "practice"       # optional, shown in the web UI
 ```
 
-```sh
-cd my-workspace
-judge web            # the problem list in your browser
-cd problems/two-sum
-judge init python    # starter: the function signature, input parsed for you
-judge test           # samples, your own tests, then the hidden correctness tests
-judge submit         # the above plus the speed tests
-```
+Run `judge web` there for the problem list. To write problems (by hand or with a coding agent), follow
+[docs/authoring.md](docs/authoring.md).
 
 ## Commands
 
@@ -94,6 +109,16 @@ decrypt their own problems.
 - macOS can't reliably enforce memory limits, so there's no MLE verdict.
 - Interactive problems (the judge talking back to your program) aren't supported.
 - The web UI loads Monaco and marked from a CDN, so it needs an internet connection.
+
+## Development
+
+```sh
+python -m unittest discover -s tests -t .
+```
+
+The tests run the CLI and the web server against throwaway copies of `examples/`, and run a function-style
+solution through the generated harness in every language whose toolchain is installed (others are skipped).
+CI runs them on Linux and macOS.
 
 ## License
 

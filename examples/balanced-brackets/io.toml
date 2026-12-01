@@ -1,0 +1,11 @@
+function = "is_balanced"
+cases = true
+
+[[input]]
+name = "s"
+type = "str"
+
+[output]
+type = "bool"
+true = "YES"
+false = "NO"

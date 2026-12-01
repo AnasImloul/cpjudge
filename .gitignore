@@ -5,3 +5,9 @@ build/
 dist/
 .venv/
 .DS_Store
+
+# created while trying the examples
+examples/*/.build/
+examples/*/.status.json
+examples/*/solution.*
+examples/*/mytests/
