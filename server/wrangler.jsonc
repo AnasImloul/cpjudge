@@ -6,7 +6,7 @@
   "routes": [{ "pattern": "judge.imloul.com", "custom_domain": true }],
   "vars": {
     // Public OAuth app id; the secret is set with `wrangler secret put GITHUB_CLIENT_SECRET`.
-    "GITHUB_CLIENT_ID": "",
+    "GITHUB_CLIENT_ID": "Ov23liuNeRRmO1ZccAjp",
     "GITHUB_WEB": "https://github.com",
     "GITHUB_API": "https://api.github.com",
     // GitHub logins allowed to sign in, comma-separated, or "*" for anyone.
@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "cpjudge",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "8c8fbbff-4e2b-4b24-bebd-f66800bbed8c",
       "migrations_dir": "migrations"
     }
   ],
