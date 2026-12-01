@@ -59,9 +59,6 @@ export async function putFile(env: Env, request: Request, [slug]: string[]): Pro
   const base = body.base ?? null;
   const sha = body.sha ?? null;
   if ((base !== null && !SHA.test(String(base))) || (sha !== null && !SHA.test(String(sha)))) throw new HttpError(400, "bad sha");
-  const row = await env.DB.prepare("SELECT sha FROM user_files WHERE user_id = ? AND slug = ? AND path = ?").bind(user.id, slug, path).first<{ sha: string | null }>();
-  const current = row?.sha ?? null;
-  if (current !== base) return json({ conflict: true, sha: current }, 409);
   let size = 0;
   if (sha !== null) {
     const data = decode(String(body.content ?? ""));
@@ -72,10 +69,19 @@ export async function putFile(env: Env, request: Request, [slug]: string[]): Pro
     await env.PACKS.put(blobKey(user, sha), data);
     size = data.length;
   }
-  await env.DB.prepare(
-    `INSERT INTO user_files (user_id, slug, path, sha, size, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(user_id, slug, path) DO UPDATE SET sha = excluded.sha, size = excluded.size, updated_at = excluded.updated_at`,
-  ).bind(user.id, slug, path, sha, size, now()).run();
+  // One conditional statement, so two writers can't both win: it only applies if the file is still at `base`.
+  const write = base === null
+    ? env.DB.prepare(
+      `INSERT INTO user_files (user_id, slug, path, sha, size, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, slug, path) DO UPDATE SET sha = excluded.sha, size = excluded.size, updated_at = excluded.updated_at
+       WHERE user_files.sha IS NULL`,
+    ).bind(user.id, slug, path, sha, size, now())
+    : env.DB.prepare("UPDATE user_files SET sha = ?, size = ?, updated_at = ? WHERE user_id = ? AND slug = ? AND path = ? AND sha = ?")
+      .bind(sha, size, now(), user.id, slug, path, base);
+  if ((await write.run()).meta.changes === 0) {
+    const row = await env.DB.prepare("SELECT sha FROM user_files WHERE user_id = ? AND slug = ? AND path = ?").bind(user.id, slug, path).first<{ sha: string | null }>();
+    return json({ conflict: true, sha: row?.sha ?? null }, 409);
+  }
   return json({ ok: true, sha });
 }
 
@@ -86,11 +92,14 @@ export async function putProgress(env: Env, request: Request, [slug]: string[]):
   const data = JSON.stringify(body.data ?? null);
   if (!body.data || typeof body.data !== "object" || data.length > 256 * 1024) throw new HttpError(400, "bad progress data");
   const rev = Number(body.rev);
-  const row = await env.DB.prepare("SELECT data, rev FROM progress WHERE user_id = ? AND slug = ?").bind(user.id, slug).first<{ data: string; rev: number }>();
-  if ((row?.rev ?? 0) !== rev) return json({ conflict: true, data: row ? JSON.parse(row.data) : null, rev: row?.rev ?? 0 }, 409);
-  await env.DB.prepare(
-    `INSERT INTO progress (user_id, slug, data, rev, updated_at) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(user_id, slug) DO UPDATE SET data = excluded.data, rev = excluded.rev, updated_at = excluded.updated_at`,
-  ).bind(user.id, slug, data, rev + 1, now()).run();
+  const write = rev === 0
+    ? env.DB.prepare("INSERT INTO progress (user_id, slug, data, rev, updated_at) VALUES (?, ?, ?, 1, ?) ON CONFLICT(user_id, slug) DO NOTHING")
+      .bind(user.id, slug, data, now())
+    : env.DB.prepare("UPDATE progress SET data = ?, rev = rev + 1, updated_at = ? WHERE user_id = ? AND slug = ? AND rev = ?")
+      .bind(data, now(), user.id, slug, rev);
+  if ((await write.run()).meta.changes === 0) {
+    const row = await env.DB.prepare("SELECT data, rev FROM progress WHERE user_id = ? AND slug = ?").bind(user.id, slug).first<{ data: string; rev: number }>();
+    return json({ conflict: true, data: row ? JSON.parse(row.data) : null, rev: row?.rev ?? 0 }, 409);
+  }
   return json({ ok: true, rev: rev + 1 });
 }

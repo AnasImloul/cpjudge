@@ -82,3 +82,13 @@ def logout():
     finally:
         clear_session()
     return s
+
+
+def delete_account():
+    """Deletes your account and everything the server holds for it, then forgets the session. Returns the login."""
+    s = load_session()
+    if not s:
+        raise JudgeError("not signed in; run `judge login`")
+    r = Remote(s["server"], s["token"]).call("DELETE", "/api/me")
+    clear_session()
+    return r["deleted"]

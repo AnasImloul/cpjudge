@@ -10,7 +10,7 @@
     "GITHUB_WEB": "https://github.com",
     "GITHUB_API": "https://api.github.com",
     // GitHub logins allowed to sign in, comma-separated, or "*" for anyone.
-    "ALLOWED_USERS": "AnasImloul",
+    "ALLOWED_USERS": "*",
     // GitHub logins allowed to publish problems, comma-separated.
     "ADMIN_USERS": "AnasImloul",
     "SESSION_DAYS": "90"
@@ -24,5 +24,10 @@
     }
   ],
   "r2_buckets": [{ "binding": "PACKS", "bucket_name": "cpjudge-packs" }],
+  // Per client IP: sign-in requests, and writes (submissions, sync, account changes).
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "WRITE_LIMIT", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }

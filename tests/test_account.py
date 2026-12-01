@@ -1,6 +1,8 @@
 """Signing in with GitHub against the real Worker (run locally by wrangler dev) and a fake GitHub: the CLI's
 browser and device flows, the allowlist, PKCE and state checks, sign-out, and sign-in from the web UI.
 Skipped unless the server's npm dependencies are installed (cd server && npm install)."""
+import base64
+import hashlib
 import json
 import subprocess
 import sys
@@ -83,6 +85,37 @@ class AccountTest(WorkerCase):
             Remote(self.worker.url).post("/api/auth/github", {"code": "x", "code_verifier": "y",
                                                               "redirect_uri": "https://evil.example/auth/callback"})
         self.assertEqual(e.exception.status, 400)
+
+    def test_delete_account(self):
+        self.github.login = "bob"
+        self.assertEqual(self.box.judge("login", "--device", timeout=60).returncode, 0)
+        token = load_session()["token"]
+        body = {"path": "solution.py", "base": None, "sha": hashlib.sha256(b"x").hexdigest(), "content": base64.b64encode(b"x").decode()}
+        Remote(self.worker.url, token).call("PUT", "/api/sync/some-problem/files", body)
+        r = self.box.judge("account", "delete", "--yes")
+        self.assertEqual(r.returncode, 0, r.out)
+        self.assertIsNone(load_session())
+        with self.assertRaises(RemoteError) as e:
+            Remote(self.worker.url, token).get("/api/me")
+        self.assertEqual(e.exception.status, 401)
+        self.assertEqual(self.box.judge("login", "--device", timeout=60).returncode, 0)
+        self.assertEqual(Remote(self.worker.url, load_session()["token"]).get("/api/sync")["problems"], {})
+
+    def test_admins_cannot_delete_their_account(self):
+        self.assertEqual(self.box.judge("login", "--device", timeout=60).returncode, 0)
+        r = self.box.judge("account", "delete", "--yes")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("admins can't delete", r.out)
+
+    def test_zz_sign_in_requests_are_rate_limited(self):
+        statuses = set()
+        for _ in range(70):
+            try:
+                Remote(self.worker.url).get("/api/auth/config")
+                statuses.add(200)
+            except RemoteError as e:
+                statuses.add(e.status)
+        self.assertEqual(statuses, {200, 429})
 
     def test_web_sign_in(self):
         web = subprocess.Popen([sys.executable, "-m", "cpjudge", "web", "--no-open", "--port", "18799"],
