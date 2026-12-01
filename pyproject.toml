@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cpjudge"
+version = "0.1.0"
+description = "A local competitive programming judge: LeetCode-style problems in 9 languages, a browser UI, and sealed hidden tests."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Education",
+]
+
+[project.scripts]
+judge = "cpjudge.interfaces.cli.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cpjudge"]

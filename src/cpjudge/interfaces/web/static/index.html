@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>judge</title>
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/statement.css">
+  <link rel="stylesheet" href="css/console.css">
+  <link rel="stylesheet" href="css/results.css">
+  <link rel="stylesheet" href="css/input.css">
+  <link rel="stylesheet" href="css/list.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="home-link" href="/" data-home>
+        <img class="logo" src="favicon.svg" alt="" width="20" height="20">
+        <span class="brand-name">judge</span>
+      </a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a class="crumb" href="/" data-home>Problems</a>
+      <span class="crumb-sep problem-only" aria-hidden="true">/</span>
+      <h1 id="title" class="problem-only">Loading…</h1>
+      <span id="difficulty" class="difficulty problem-only"></span>
+      <span id="solved" class="solved" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#check-circle"/></svg>Solved</span>
+    </div>
+    <div class="actions problem-only">
+      <div class="timer" id="timer" data-state="idle">
+        <button id="timer-btn" class="timer-main" title="Start the solve timer">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#clock"/></svg>
+          <span class="clock" id="timer-clock">0:00</span>
+          <span class="timer-label">Start timer</span>
+        </button>
+        <button id="timer-toggle" class="icon-btn" aria-label="Pause timer" title="Pause">
+          <svg class="icon" aria-hidden="true"><use id="timer-toggle-icon" href="icons.svg#pause"/></svg>
+        </button>
+        <button id="timer-stop" class="icon-btn" aria-label="Discard timer" title="Discard the running timer">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#x"/></svg>
+        </button>
+        <span class="timer-confirm" id="timer-confirm">
+          Discard?
+          <button id="timer-discard" class="small danger">Discard</button>
+          <button id="timer-keep" class="small ghost">Keep</button>
+        </span>
+      </div>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="btn-run" class="secondary"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg><span>Run</span></button>
+      <button id="btn-test" class="secondary"><svg class="icon" aria-hidden="true"><use href="icons.svg#check-check"/></svg><span>Test</span></button>
+      <button id="btn-submit" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg><span>Submit</span></button>
+    </div>
+  </header>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <div id="lang-info-pop" class="info-pop" popover="manual" role="tooltip"></div>
+  <main class="problemset" id="problemset"></main>
+  <main class="workspace" id="workspace">
+    <section class="panel statement-panel">
+      <nav class="panel-head tabs" role="tablist" id="left-tabs">
+        <button data-tab="statement" class="tab active" role="tab"><svg class="icon" aria-hidden="true"><use href="icons.svg#file-text"/></svg>Description</button>
+        <button data-tab="reference" class="tab" role="tab" id="reference-tab"><svg class="icon" aria-hidden="true"><use href="icons.svg#lock"/></svg>Solution</button>
+        <span class="head-spacer"></span>
+        <span class="head-meta" id="limits"></span>
+      </nav>
+      <div class="statement" id="statement"></div>
+      <div class="reference" id="reference" hidden></div>
+    </section>
+    <div class="gutter gutter-v" data-split="cols" title="Drag to resize"></div>
+    <section class="right" id="right">
+      <div class="panel editor-wrap">
+        <div class="panel-head">
+          <span class="panel-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#code"/></svg>Code</span>
+          <span class="file-name" id="file-name"></span>
+          <span class="head-spacer"></span>
+          <div class="code-reset" id="code-reset">
+            <button id="reset-btn" class="icon-btn" type="button" aria-label="Reset to the starter code" title="Reset to the starter code">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#reset"/></svg>
+            </button>
+            <span class="reset-confirm">
+              Replace your code with the starter?
+              <button id="reset-yes" class="small danger" type="button">Reset</button>
+              <button id="reset-no" class="small ghost" type="button">Cancel</button>
+            </span>
+          </div>
+          <span id="save-state" class="save-state"></span>
+          <button id="lang-info" class="icon-btn" type="button" aria-label="Built-in shorthands" aria-describedby="lang-info-pop" hidden>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#info"/></svg>
+          </button>
+          <label class="select">
+            <select id="lang" aria-label="Language"></select>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#chevron-down"/></svg>
+          </label>
+        </div>
+        <div id="editor" class="editor"><div class="editor-loading">Loading editor…</div></div>
+      </div>
+      <div class="gutter gutter-h" data-split="rows" title="Drag to resize"></div>
+      <section class="panel console">
+        <nav class="panel-head tabs" role="tablist" id="console-tabs">
+          <button data-tab="cases" class="tab active" role="tab"><svg class="icon" aria-hidden="true"><use href="icons.svg#list"/></svg>Testcase</button>
+          <button data-tab="result" class="tab" role="tab"><svg class="icon" aria-hidden="true"><use href="icons.svg#terminal"/></svg>Result</button>
+          <span class="head-spacer"></span>
+          <span class="hint" id="shortcut-hint"></span>
+        </nav>
+        <div class="tab-body" id="tab-cases"></div>
+        <div class="tab-body" id="tab-result" hidden></div>
+      </section>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script type="module" src="js/app/main.js"></script>
+</body>
+</html>

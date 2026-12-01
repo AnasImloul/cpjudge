@@ -1,0 +1,7 @@
+"""CLI commands. Each module exposes register(subparsers); MODULES sets the order in `judge help`."""
+from .author import build, calibrate, check, new, seal, stress
+from .browse import langs, listing, show, solution
+from .solve import judge, mytests, run, timer, web, workspace
+
+MODULES = (judge, timer, run, mytests, workspace, web, show, solution, listing, langs,
+           stress, new, build, calibrate, check, seal)
