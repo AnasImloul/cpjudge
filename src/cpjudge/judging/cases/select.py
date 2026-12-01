@@ -2,13 +2,16 @@ import fnmatch
 import re
 
 from ...core.errors import JudgeError
-from ...infra.storage.paths import list_tests
+from ...infra.storage.paths import is_remote, list_tests
 from .mytests import prepare_mytests
 from .test import sample_tests, tests_from
 
 
 def case_groups(pdir, meta, langs):
-    """All runnable cases as [(group, tests)]; invalid mytests are left out."""
+    """All runnable cases as [(group, tests)]; invalid mytests are left out. An imported problem's hidden tests
+    and mytests have no local expected output, so only its samples can run one by one."""
+    if is_remote(pdir):
+        return [("samples", sample_tests(pdir))]
     mine, _ = prepare_mytests(pdir, meta, langs, check_user_outputs=False)
     return [("samples", sample_tests(pdir)), ("mytests", mine),
             ("hidden", tests_from(list_tests(pdir, "correct"))), ("load", tests_from(list_tests(pdir, "load")))]

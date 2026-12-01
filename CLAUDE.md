@@ -17,8 +17,11 @@ core/        config and errors
 accounts/    (beside authoring/judging) GitHub sign-in to the server: redirect flow with PKCE, device flow, session
 ```
 
-`server/` is the optional Cloudflare Worker (TypeScript, D1): GitHub OAuth code exchange (the client secret
-lives only there), sessions (stored hashed), an allowlist. `npm run --prefix server typecheck`.
+`server/` is the optional Cloudflare Worker (TypeScript, D1 + R2): GitHub OAuth code exchange (the client secret
+lives only there), sessions (stored hashed), an allowlist; published problems (public bundle and private expected
+outputs + ref in R2, per-test hashes in D1) and server-side checking (`judging/checkers/fingerprint.py` must match
+the hashing). Imported problems are marked by `remote_server` in problem.toml (`infra/storage/paths.is_remote`).
+`npm run --prefix server typecheck`; deploy with `npx wrangler deploy` from server/ (migrations first).
 
 Rules: one responsibility per file, no file over 200 lines, commands register via `register(sub)`.
 

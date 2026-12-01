@@ -1,5 +1,6 @@
 import json
 import os
+import secrets
 import urllib.error
 import urllib.request
 
@@ -25,18 +26,34 @@ class Remote:
     def post(self, path, body=None):
         return self.call("POST", path, body or {})
 
+    def download(self, path):
+        """GET raw bytes. Returns (bytes, headers)."""
+        return self.request("GET", path, None, {}, raw=True)
+
+    def upload(self, path, fields, files, method="PUT"):
+        """multipart/form-data: `fields` {name: str}, `files` {name: (filename, bytes)}."""
+        boundary = "cpjudge-" + secrets.token_hex(12)
+        parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n'.encode() + v.encode() + b"\r\n"
+                 for k, v in fields.items()]
+        parts += [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"; filename="{name}"\r\n'
+                  f"Content-Type: application/octet-stream\r\n\r\n".encode() + data + b"\r\n"
+                  for k, (name, data) in files.items()]
+        body = b"".join(parts) + f"--{boundary}--\r\n".encode()
+        return self.request(method, path, body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+
     def call(self, method, path, body=None):
-        headers = {"Accept": "application/json", "User-Agent": "cpjudge"}
-        data = None
-        if body is not None:
-            data = json.dumps(body).encode()
-            headers["Content-Type"] = "application/json"
+        data = None if body is None else json.dumps(body).encode()
+        return self.request(method, path, data, {"Content-Type": "application/json"} if data is not None else {})
+
+    def request(self, method, path, data, headers, raw=False):
+        headers = {"Accept": "application/json", "User-Agent": "cpjudge", **headers}
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                return json.loads(r.read() or b"{}")
+                body = r.read()
+                return (body, dict(r.headers)) if raw else json.loads(body or b"{}")
         except urllib.error.HTTPError as e:
             with e:
                 raise RemoteError(e.code, _message(e.read()) or f"{self.base} answered {e.code}") from None

@@ -77,5 +77,6 @@ user's code gets): it is what the user sees in the Solution tab after an Accepte
     Keychain / Linux Secret Service / owner-only key file) and deletes the plaintext. Every user command works on
     sealed problems; `judge build` refuses. Delete any plaintext copies you made in scratch folders too.
     To change a sealed problem later, decrypt it with `cpjudge.infra.storage.sealed.sealed_files`, edit, rebuild, reseal.
-13. Report back briefly: slug and path, I/O format, checker, time limit vs ref time, test counts,
+13. Optionally `judge publish` to share it through the server (needs `judge login` as an admin).
+14. Report back briefly: slug and path, I/O format, checker, time limit vs ref time, test counts,
     and any interpretation choices. Don't reveal the algorithm or the ref code unless asked.

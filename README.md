@@ -112,10 +112,22 @@ decrypt their own problems.
 
 ## Optional server
 
-`server/` is a Cloudflare Worker that the judge can sign in to with GitHub (`judge login`, `judge whoami`,
-`judge logout`, or the Sign in button in the web UI). It's the groundwork for shared problem packs whose answers
-stay on the server. Everything else works without it. `judge login --device` signs in with a code on machines
-without a browser; `--server URL` or `$JUDGE_SERVER` picks the server.
+`server/` is a Cloudflare Worker for sharing problems whose answers never reach the solver's machine. Sign in with
+GitHub (`judge login`, or `--device` without a browser; `judge whoami`, `judge logout`, or the Sign in button in
+the web UI), then:
+
+```sh
+judge publish                # author, in a built problem: upload it (answers and reference stay on the server)
+judge import                 # list the server's problems
+judge import <slug>          # download one into your workspace: statement, samples, hidden inputs
+judge import <slug> --force  # update to the latest version, keeping your code and progress
+```
+
+On an imported problem, `judge test` and `judge submit` run your code locally and the server checks the outputs,
+showing the expected output of the first failing test only. `judge solution` and the Solution tab unlock after
+the server records your Accepted submit. Samples still check locally; Run and your own tests show your output
+without an expected one; speed is measured on your machine. `--server URL` or `$JUDGE_SERVER` picks the server.
+Everything else works without a server.
 
 ## Development
 

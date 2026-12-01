@@ -1,9 +1,13 @@
 from ...core.errors import JudgeError
-from ...infra.storage.paths import list_tests
+from ...infra.storage.paths import is_remote, list_tests
 from ..cases.mytests import prepare_mytests
 from ..cases.test import sample_tests, tests_from
+from ..remote.group import iter_remote_group
+from ..remote.verifier import RemoteVerifier
 from ..timer.attempts import record_attempt
 from .verdict import iter_group
+
+REMOTE_GROUP = {"hidden": "correct", "load": "load"}
 
 
 def stages(pdir, meta, langs, submit):
@@ -13,9 +17,9 @@ def stages(pdir, meta, langs, submit):
     if not hidden:
         raise JudgeError("no tests. The problem isn't built (author: run `judge build`).")
     slow_ok = max(limit, 5.0)
+    mine = (lambda: ([], [])) if is_remote(pdir) else (lambda: prepare_mytests(pdir, meta, langs))
     out = [("samples", "samples", "samples", lambda: (sample_tests(pdir), []), slow_ok),
-           ("mytests", "your tests (mytests/)", "your tests (mytests/)",
-            lambda: prepare_mytests(pdir, meta, langs), slow_ok),
+           ("mytests", "your tests (mytests/)", "your tests (mytests/)", mine, slow_ok),
            ("hidden", "hidden correctness", "hidden correctness", lambda: (hidden, []), slow_ok)]
     if submit:
         out.append(("load", f"load (time limit {limit:.2f}s)", "load",
@@ -27,11 +31,14 @@ def run_suite(pdir, meta, langs, prog, checker, sol, submit):
     """Judge `sol` like `judge test` / `judge submit`, yielding events, and record the attempt.
 
     Events (dicts with "type"): issue, group, case (one per test run), group_end, and a final done.
-    Raises JudgeError up front (before any event) if the problem isn't built."""
-    return _events(pdir, meta, prog, checker, sol, submit, stages(pdir, meta, langs, submit))
+    Raises JudgeError up front (before any event) if the problem isn't built, or for an imported problem, if
+    you aren't signed in to its server. Imported problems' hidden tests are checked by the server."""
+    plan = stages(pdir, meta, langs, submit)
+    remote = RemoteVerifier(pdir, meta, "submit" if submit else "test", prog.lang) if is_remote(pdir) else None
+    return _events(pdir, meta, prog, checker, sol, submit, plan, remote)
 
 
-def _events(pdir, meta, prog, checker, sol, submit, plan):
+def _events(pdir, meta, prog, checker, sol, submit, plan, remote=None):
     kind = "submit" if submit else "test"
     max_t = None
     for key, header, label, get, timeout in plan:
@@ -43,7 +50,11 @@ def _events(pdir, meta, prog, checker, sol, submit, plan):
         load = key == "load"
         yield {"type": "group", "key": key, "header": header, "label": label, "total": len(tests)}
         passed = 0
-        for t, v, r, msg in iter_group(prog, checker, tests, timeout, retry_tle=load):
+        if remote and key in REMOTE_GROUP:
+            results = iter_remote_group(prog, checker, tests, timeout, remote, REMOTE_GROUP[key], retry_tle=load)
+        else:
+            results = iter_group(prog, checker, tests, timeout, retry_tle=load)
+        for t, v, r, msg in results:
             yield {"type": "case", "group": key, "test": t, "verdict": v, "result": r, "msg": msg,
                    "timeout": timeout, "show_io": not load}
             if v == "AC":

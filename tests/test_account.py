@@ -4,22 +4,15 @@ Skipped unless the server's npm dependencies are installed (cd server && npm ins
 import json
 import subprocess
 import sys
-import unittest
 import urllib.error
 import urllib.request
-from unittest import mock
 
-from tests.fake_github import FakeGitHub
-from tests.support import Sandbox
-from tests.worker import LocalWorker, available
+from tests.remote_case import WorkerCase
 
 from cpjudge.accounts.login import BrowserLogin
 from cpjudge.core.errors import JudgeError
 from cpjudge.infra.remote.client import Remote, RemoteError
 from cpjudge.infra.remote.session import load_session
-
-# Stands in for the user's browser: follows GitHub's redirect back to the loopback URL, without blocking judge.
-BROWSER = "import os, sys, urllib.request\nif os.fork() == 0:\n    urllib.request.urlopen(sys.argv[1]).read()\n"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -27,25 +20,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-@unittest.skipUnless(available(), "server/node_modules not installed (cd server && npm install)")
-class AccountTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.box = Sandbox().__enter__()
-        cls.github = FakeGitHub()
-        cls.worker = LocalWorker(cls.box.tmp, cls.github)
-        (cls.box.tmp / "browser.py").write_text(BROWSER)
-        cls.box.env.update({"JUDGE_SERVER": cls.worker.url, "BROWSER": f"{sys.executable} {cls.box.tmp / 'browser.py'} %s"})
-        cls.keys = mock.patch.dict("os.environ", {k: cls.box.env[k] for k in ("JUDGE_KEYSTORE", "JUDGE_KEY_FILE")})
-        cls.keys.start()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.keys.stop()
-        cls.worker.stop()
-        cls.github.stop()
-        cls.box.__exit__(None, None, None)
-
+class AccountTest(WorkerCase):
     def setUp(self):
         self.github.login = "alice"
         self.box.judge("logout")

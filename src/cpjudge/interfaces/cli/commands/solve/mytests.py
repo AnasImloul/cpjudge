@@ -28,7 +28,9 @@ def cmd_add(args):
         print(dim("see the Input and Constraints sections of problem.md"))
         return 1
     print(green(f"added mytests/{dest.name}") + dim(" (valid). It runs on every `judge test`."))
-    if not args.quiet:
+    if out is None:
+        print(dim("expected outputs of imported problems stay on the server, so it runs without one"))
+    elif not args.quiet:
         print(cyan("--- expected output ---"))
         print(truncate(out.decode(errors="replace").rstrip("\n"), 3000))
     return 0

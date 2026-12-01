@@ -5,6 +5,7 @@ export const VERDICTS = {
   RE: { label: "Runtime Error", tone: "bad" },
   CE: { label: "Compile Error", tone: "bad" },
   INVALID: { label: "Invalid Input", tone: "warn" },
+  RAN: { label: "Finished", tone: "good" },
 };
 
 export const STAGES = {

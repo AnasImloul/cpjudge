@@ -1,4 +1,5 @@
 from ...core.errors import InvalidInputError, JudgeError
+from ...infra.storage.paths import is_remote
 from ..checkers.registry import get_checker
 from .reference import cached_output, compile_ref, produce_output
 from .test import Test
@@ -42,7 +43,8 @@ def next_mytest_name(d):
 
 
 def add_mytest(pdir, langs, data, name=None, force=False):
-    """Validate `data` and save it as mytests/<name>.in. Returns (path, expected_output)."""
+    """Validate `data` and save it as mytests/<name>.in. Returns (path, expected output, or None for an imported
+    problem, whose reference solution is on the server)."""
     ok, msg = run_validator(get_validator(pdir, langs), data)
     if not ok:
         raise InvalidInputError(msg or "rejected by validator")
@@ -52,5 +54,7 @@ def add_mytest(pdir, langs, data, name=None, force=False):
     if dest.exists() and not force:
         raise JudgeError(f"mytests/{dest.name} exists (use --force)")
     dest.write_bytes(data)
+    if is_remote(pdir):
+        return dest, None
     out, _ = produce_output(compile_ref(pdir, langs), data, dest.name)
     return dest, out

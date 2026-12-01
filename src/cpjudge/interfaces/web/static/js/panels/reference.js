@@ -18,17 +18,18 @@ export class ReferencePanel {
       this.unlocked = ref.unlocked;
       this.tab.querySelector("use").setAttribute("href", `icons.svg#${ref.unlocked ? "unlock" : "lock"}`);
       this.tab.title = ref.unlocked ? "" : "Unlocks after an Accepted submit";
-      ref.unlocked ? this.showCode(ref) : this.showLocked();
+      ref.unlocked ? this.showCode(ref) : this.showLocked(ref.reason);
     } catch (e) {
       this.onError(e);
     }
   }
 
-  showLocked() {
+  showLocked(reason) {
     this.node.replaceChildren(el("div", { class: "empty" },
       icon("lock"),
       el("p", { class: "empty-title", text: "Solve it to see the reference solution" }),
-      el("p", { class: "empty-text", text: "An Accepted submit unlocks the judge's own solution for this problem." })));
+      el("p", { class: "empty-text", text: "An Accepted submit unlocks the judge's own solution for this problem." }),
+      reason && !reason.includes("unlocks after") ? el("p", { class: "empty-text", text: reason }) : null));
   }
 
   showCode(ref) {

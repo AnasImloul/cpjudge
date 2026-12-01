@@ -25,14 +25,14 @@ def _free_port():
 
 
 class LocalWorker:
-    def __init__(self, tmp, github, allowed="alice,bob"):
+    def __init__(self, tmp, github, allowed="alice,bob", admins="alice"):
         self.state, self.port = Path(tmp) / "d1", _free_port()
         self.url = f"http://127.0.0.1:{self.port}"
         env = {**os.environ, "CI": "1", "WRANGLER_SEND_METRICS": "false", "NO_COLOR": "1"}
         subprocess.run([str(WRANGLER), "d1", "migrations", "apply", "DB", "--local", "--persist-to", str(self.state)],
                        cwd=SERVER, env=env, check=True, capture_output=True, timeout=180)
         vars_ = {"GITHUB_CLIENT_ID": CLIENT_ID, "GITHUB_CLIENT_SECRET": CLIENT_SECRET, "GITHUB_WEB": github.url,
-                 "GITHUB_API": github.url, "ALLOWED_USERS": allowed}
+                 "GITHUB_API": github.url, "ALLOWED_USERS": allowed, "ADMIN_USERS": admins}
         cmd = [str(WRANGLER), "dev", "--ip", "127.0.0.1", "--port", str(self.port), "--persist-to", str(self.state),
                "--show-interactive-dev-session=false"]
         for k, v in vars_.items():

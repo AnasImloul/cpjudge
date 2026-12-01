@@ -11,6 +11,8 @@
     "GITHUB_API": "https://api.github.com",
     // GitHub logins allowed to sign in, comma-separated, or "*" for anyone.
     "ALLOWED_USERS": "AnasImloul",
+    // GitHub logins allowed to publish problems, comma-separated.
+    "ADMIN_USERS": "AnasImloul",
     "SESSION_DAYS": "90"
   },
   "d1_databases": [
@@ -21,5 +23,6 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [{ "binding": "PACKS", "bucket_name": "cpjudge-packs" }],
   "observability": { "enabled": true }
 }
